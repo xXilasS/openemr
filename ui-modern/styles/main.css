@@ -1,0 +1,13 @@
+@import "tailwindcss";
+
+/* WolfApp Design System Tokens */
+@import "../tokens/colors.css";
+@import "../tokens/spacing.css";
+@import "../tokens/typography.css";
+@import "../tokens/effects.css";
+
+/* Scoped base styles for WolfApp modern components */
+#wolfapp-modern-root {
+  @apply antialiased font-sans text-wolfapp-blue-950;
+}
+

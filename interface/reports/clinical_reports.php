@@ -66,8 +66,10 @@ $communication = trim($_POST["communication"] ?? '');
 
     <script>
         $(function () {
-            var win = top.printLogSetup ? top : opener.top;
-            win.printLogSetup(document.getElementById('printbutton'));
+            var win = (top && top.printLogSetup) ? top : (opener && opener.top && opener.top.printLogSetup ? opener.top : null);
+            if (win && typeof win.printLogSetup === 'function') {
+                win.printLogSetup(document.getElementById('printbutton'));
+            }
         });
 
         function toggle(id) {
@@ -227,7 +229,7 @@ Search options include diagnosis, procedure, prescription, medical history, and 
 -->
 <div id="report_parameters_daterange"> <?php echo text(DateFormatterUtils::oeFormatDateTime($sql_date_from, "global", true)) .
       " &nbsp; " . xlt("to{{Range}}") . " &nbsp; " . text(DateFormatterUtils::oeFormatDateTime($sql_date_to, "global", true)); ?> </div>
-<form name='theform' id='theform' method='post' action='clinical_reports.php' onsubmit='return top.restoreSession()'>
+<form name='theform' id='theform' method='post' action='clinical_reports.php' onsubmit='return (top && typeof top.restoreSession === "function") ? top.restoreSession() : true'>
     <input type="hidden" name="csrf_token_form" value="<?php echo attr(CsrfUtils::collectCsrfToken()); ?>" />
     <div id="report_parameters">
         <input type='hidden' name='form_refresh' id='form_refresh' value=''/>

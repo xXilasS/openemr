@@ -1,0 +1,21 @@
+@theme {
+  --radius-wolf-sm: 0.375rem;
+  --radius-wolf-md: 0.75rem;
+  --radius-wolf-lg: 1rem;
+  --radius-wolf-xl: 1.5rem;
+
+  --shadow-wolf-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --shadow-wolf-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  --shadow-wolf-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+
+  /* Controlled Glassmorphism */
+  --glass-blur: 12px;
+  --glass-border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.wolf-glass {
+  background: var(--color-ui-glass);
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  border: var(--glass-border);
+}

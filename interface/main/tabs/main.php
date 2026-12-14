@@ -21,6 +21,28 @@ $sessionAllowWrite = true;
 require_once(__DIR__ . '/../../globals.php');
 require_once \OpenEMR\Core\OEGlobalsBag::getInstance()->get('srcdir') . '/ESign/Api.php';
 
+// WolfApp AJAX Bridge: Handle Patient Search
+// Moved here to avoid conflict with main.php instance token checks
+if (($_GET['wolfapp_action'] ?? '') === 'search_patients') {
+    // Basic session-based auth check
+    if (empty($_SESSION['authUser'])) {
+        http_response_code(401);
+        echo json_encode(['error' => 'Unauthorized']);
+        exit;
+    }
+    try {
+        $dataService = new \OpenEMR\Services\WolfApp\DashboardDataService(\OpenEMR\Core\OEGlobalsBag::getInstance());
+        $results = $dataService->searchPatients($_GET['q'] ?? '');
+        header('Content-Type: application/json');
+        echo json_encode($results);
+        exit;
+    } catch (\Throwable $e) {
+        http_response_code(500);
+        echo json_encode(['error' => $e->getMessage()]);
+        exit;
+    }
+}
+
 use ESign\Api;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
@@ -418,20 +440,46 @@ $twig = (new TwigContainer(null, OEGlobalsBag::getInstance()->getKernel()))->get
             . ',' . json_encode($_SESSION['authProvider']); ?>));
     </script>
     <style>
-      html,
-      body {
-        width: max-content;
-        min-height: 100% !important;
-        height: 100% !important;
-      }
       #userdropdown.dropdown-menu {
         white-space: nowrap;        /* prevents multi-line wrapping */
         min-width: max-content;     /* expands to fit the widest item */
       }
     </style>
+    <?php
+    // Inject modern dashboard assets and initial data context
+    $wolfapp_init_data = [
+        'user' => [
+            'id' => $_SESSION['authUserID'] ?? 0,
+            'name' => $_SESSION['authUser'] ?? 'Unknown'
+        ],
+        'tokens' => [
+            'main' => $_GET['token_main'] ?? ($_SESSION['token_main_php'] ?? '')
+        ],
+        'site' => $_SESSION['site_id'] ?? ($_GET['site'] ?? 'default')
+    ];
+    ?>
+    <script>
+        window.WOLFAPP_INITIAL_DATA = <?php echo json_encode($wolfapp_init_data); ?>;
+    </script>
+    <?php
+    $viteExt = new \OpenEMR\Common\Twig\ViteExtension(OEGlobalsBag::getInstance(), OEGlobalsBag::getInstance()->getKernel());
+    echo $viteExt->renderViteAssets('dashboard');
+    ?>
+    <style>
+        /* WolfApp Protection Layer: Protect legacy nav from modern resets */
+        #mainMenu.collapse {
+            display: flex !important;
+            visibility: visible !important;
+            height: auto !important;
+        }
+        .navbar-brand img {
+            max-height: 40px !important;
+            width: auto !important;
+        }
+    </style>
 </head>
 
-<body class="min-vw-100">
+<body>
     <?php
     // fire off an event here
     if (OEGlobalsBag::getInstance()->hasKernel()) {
@@ -463,7 +511,7 @@ $twig = (new TwigContainer(null, OEGlobalsBag::getInstance()->getKernel()))->get
                 $logoTitleDefault = xl('OpenEMR Website');
                 $logoLink = trim($bag->getString('main_menu_logo_link', $logoLinkDefault));
                 $logoTitle = trim($bag->getString('main_menu_logo_title', $logoTitleDefault));
-                $logoImg = '<img src="' . attr($menuLogo) . '" class="d-inline-block align-middle" height="16" alt="' . xla('Main Menu Logo') . '">';
+                $logoImg = '<img src="' . attr($menuLogo) . '" class="d-inline-block align-middle" alt="' . xla('Main Menu Logo') . '">';
                 if ($logoLink !== '') {
                     echo '<a class="navbar-brand" href="' . attr($logoLink) . '" title="' . attr($logoTitle) . '" rel="noopener" target="_blank">' . $logoImg . '</a>' . "\n";
                 } else {
@@ -484,6 +532,8 @@ $twig = (new TwigContainer(null, OEGlobalsBag::getInstance()->getKernel()))->get
                         </div>
                     </div>
                 </form>
+                <!-- WolfApp Header Search Island -->
+                <div class="ml-2" data-wolfapp-island="widget" data-widget-type="patient-search"></div>
             <?php endif; ?>
             <!--Below is the user data section that contains the user information and the attendant data-->
             <span id="userData" data-bind="template: {name: 'user-data-template', data: application_data}"></span>
@@ -493,6 +543,64 @@ $twig = (new TwigContainer(null, OEGlobalsBag::getInstance()->getKernel()))->get
             ?>
         </nav>
         <div id="attendantData" class="body_title acck" data-bind="template: {name: app_view_model.attendant_template_type, data: application_data}"></div>
+        <!-- WolfApp Modern Widgets Island -->
+        <div class="px-4 py-1.5 bg-white border-b border-wolfapp-blue-100 flex gap-4 overflow-x-auto shadow-sm">
+            <?php
+            // Fetch live dashboard metrics and clinical reminders with resilience
+            $metricsJson = '{"todaysPatients":0,"unsignedEncounters":0,"newMessages":0}';
+            $remindersJson = '{"reminders":[],"meta":{"total":0,"shown":0}}';
+            $recentPatientsJson = '{"results":[]}';
+            try {
+                $dataService = new \OpenEMR\Services\WolfApp\DashboardDataService(OEGlobalsBag::getInstance());
+                $metrics = $dataService->getSummaryMetrics();
+                if ($metrics) {
+                    $metricsJson = json_encode($metrics);
+                }
+                
+                $reminders = $dataService->getClinicalReminders($session->get('authUserID'));
+                if ($reminders) {
+                    $remindersJson = json_encode($reminders);
+                }
+
+                $recent = $dataService->getRecentPatients($session->get('authUserID'));
+                if ($recent) {
+                    $recentPatientsJson = json_encode($recent);
+                }
+
+                $notifications = $dataService->getNotificationFeed($session->get('authUserID'));
+                $notificationsJson = json_encode($notifications);
+            } catch (\Throwable $e) {
+                error_log("WolfApp Dash: Error fetching data: " . $e->getMessage());
+            }
+            ?>
+            <div data-wolfapp-island="widget" 
+                 data-widget-type="info-widget" 
+                 data-widget-title="System Health"
+                 data-status="Active"
+                 data-message="WolfApp Modernization Layer is initialized and stable.">
+            </div>
+            <div data-wolfapp-island="widget" 
+                 data-widget-type="stats-summary" 
+                 data-widget-title="Practice at a Glance"
+                 data-data="<?php echo attr($metricsJson); ?>">
+            </div>
+            <div data-wolfapp-island="widget" 
+                 data-widget-type="notification-feed" 
+                 data-widget-title="Provider Tasks"
+                 data-data="<?php echo attr($notificationsJson); ?>">
+            </div>
+            <div data-wolfapp-island="widget" 
+                 data-widget-type="clinical-reminders" 
+                 data-widget-title="Clinical Reminders"
+                 data-data="<?php echo attr($remindersJson); ?>">
+            </div>
+            <div data-wolfapp-island="widget" 
+                 data-widget-type="recent-patients" 
+                 data-widget-title="Recent Patients"
+                 data-data="<?php echo attr($recentPatientsJson); ?>">
+            </div>
+        </div>
+
         <div class="body_title pt-1" id="tabs_div" data-bind="template: {name: 'tabs-controls', data: application_data}"></div>
         <div class="mainFrames d-flex flex-row" id="mainFrames_div">
             <div id="framesDisplay" data-bind="template: {name: 'tabs-frames', data: application_data}"></div>

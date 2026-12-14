@@ -1,0 +1,25 @@
+@theme {
+  /* WolfApp Core Palette */
+  --color-wolfapp-blue-50: #eff6ff;
+  --color-wolfapp-blue-100: #dbeafe;
+  --color-wolfapp-blue-200: #bfdbfe;
+  --color-wolfapp-blue-300: #93c5fd;
+  --color-wolfapp-blue-400: #60a5fa;
+  --color-wolfapp-blue-500: #3b82f6;
+  --color-wolfapp-blue-600: #2563eb;
+  --color-wolfapp-blue-700: #1d4ed8;
+  --color-wolfapp-blue-800: #1e40af;
+  --color-wolfapp-blue-900: #1e3a8a;
+  --color-wolfapp-blue-950: #172554;
+
+  /* Semantic State Colors */
+  --color-success-500: #10b981;
+  --color-warning-500: #f59e0b;
+  --color-danger-500: #ef4444;
+  --color-info-500: #06b6d4;
+
+  /* UI Backgrounds */
+  --color-ui-bg: #f8fafc;
+  --color-ui-surface: #ffffff;
+  --color-ui-glass: rgba(255, 255, 255, 0.7);
+}

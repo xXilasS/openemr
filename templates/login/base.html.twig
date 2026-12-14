@@ -25,6 +25,8 @@ and semantic choices
     {% block head %}{% endblock %}
     {{ setupHeader() }}
 
+    {{ vite_assets('login') }}
+
     {% include "login/partials/js/login_submit.js.twig" %}
 
     {% block css %}
@@ -52,6 +54,8 @@ and semantic choices
 <body>
 
 {% block pre_content %}{% endblock %}
+
+<div id="wolfapp-login-branding"></div>
 
 {% block content %}{% endblock %}
 

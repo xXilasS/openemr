@@ -122,7 +122,7 @@ function initDragResize(dragContext, resizeContext = document) {
     if (isLoaded !== 'function') {
         (async (utilfn) => {
             await includeScript(utilfn, 'script');
-        })(top.webroot_url + '/public/assets/interactjs/dist/interact.js').then(() => {
+        })((top.webroot_url || '') + '/public/assets/interactjs/dist/interact.js').then(() => {
             initInteractors(dragContext, resizeContext);
         });
     } else {
@@ -240,7 +240,7 @@ function oeSortable(callBackFn) {
     if (typeof window.interact !== 'function') {
         (async (interactfn) => {
             await includeScript(interactfn, 'script');
-        })(top.webroot_url + '/public/assets/interactjs/dist/interact.js').then(() => {
+        })((top.webroot_url || '') + '/public/assets/interactjs/dist/interact.js').then(() => {
             load();
         });
     } else {

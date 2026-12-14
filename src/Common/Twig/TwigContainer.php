@@ -70,6 +70,11 @@ class TwigContainer
             $this->kernel,
         ));
 
+        $twigEnv->addExtension(new ViteExtension(
+            OEGlobalsBag::getInstance(),
+            $this->kernel,
+        ));
+
         $coreExtension = $twigEnv->getExtension(CoreExtension::class);
         // set our default date() twig render function if no format is specified
         // we set our default date format to be the localized version of our dates and our time formats

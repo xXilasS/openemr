@@ -633,7 +633,7 @@ if (!empty($glrow)) {
     $globalsBag->set('translate_document_categories', true);
     $globalsBag->set('translate_appt_categories', true);
     $globalsBag->set('timeout', 7200);
-    $openemr_name = 'OpenEMR';
+    $openemr_name = 'SalixEMR';
     $css_header = "$web_root/public/themes/style_default.css";
     $globalsBag->set('openemr_name', $openemr_name);
     $globalsBag->set('css_header', $css_header);
